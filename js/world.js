@@ -287,4 +287,102 @@ const buildCar = (type, x, z, ry, color, plateCode, isPlayer = false) => {
   if (isPlayer) grp.userData.dyn = true;
   S.add(grp);
   const paint = new THREE.MeshStandardMaterial({ color, roughness: 0.25, metalness: 0.68, envMapIntensity: 1.38 });
-  const len = type ==
+  const len = type === 'suv' ? 4.4 : 4.15;
+  const w = 1.78;
+  const bodyPts = type === 'suv'
+    ? [[-2.2, 0.34], [2.2, 0.34], [2.15, 0.88], [1.15, 0.96], [0.62, 1.56], [-1.75, 1.56], [-2.12, 0.92]]
+    : [[-2.08, 0.32], [2.08, 0.32], [2.0, 0.78], [1.05, 0.86], [0.42, 1.38], [-0.95, 1.38], [-1.52, 0.88], [-2.02, 0.8]];
+
+  const body = new THREE.Mesh(mkExtrudeSide(bodyPts, w), paint);
+  body.castShadow = true;
+  body.receiveShadow = true;
+  grp.add(body);
+
+  // Rodas e caixas de roda
+  const wOffX = w / 2 - 0.08;
+  const wOffZ = len * 0.3;
+  [[-wOffX, wOffZ], [wOffX, wOffZ], [-wOffX, -wOffZ], [wOffX, -wOffZ]].forEach(([wx, wz]) => {
+    const well = new THREE.Mesh(wheelWellGeo, M.rubber);
+    well.position.set(wx * 0.92, 0.38, wz);
+    grp.add(well);
+    const wh = new THREE.Mesh(wheelGeo, M.rubber);
+    wh.position.set(wx, 0.32, wz);
+    grp.add(wh);
+    const rim = new THREE.Mesh(rimGeo, M.stainless);
+    rim.position.set(wx + (wx > 0 ? 0.01 : -0.01), 0.32, wz);
+    grp.add(rim);
+  });
+
+  // Vidros
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0x10181b, roughness: 0.12, metalness: 0.85 });
+  const ws = new THREE.Mesh(new THREE.BoxGeometry(w - 0.24, 0.54, 0.06), glassMat);
+  ws.position.set(0, type === 'suv' ? 1.24 : 1.12, 0.85);
+  ws.rotation.x = -0.58;
+  grp.add(ws);
+
+  // Placa Mercosul
+  const pMat = new THREE.MeshStandardMaterial({ map: makePlateTex(plateCode), roughness: 0.45 });
+  const pf = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.14), pMat);
+  pf.position.set(0, 0.46, len / 2 + 0.04);
+  grp.add(pf);
+  const pb = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.14), pMat);
+  pb.position.set(0, 0.46, -len / 2 - 0.04);
+  pb.rotation.y = Math.PI;
+  grp.add(pb);
+
+  // Lanternas / pisca-alerta
+  const hazMat = new THREE.MeshStandardMaterial({
+    color: 0xff6a10, emissive: 0xff5a00, emissiveIntensity: isPlayer ? 2.0 : 0.1
+  });
+  [[-0.68, len / 2 + 0.02], [0.68, len / 2 + 0.02], [-0.68, -len / 2 - 0.02], [0.68, -len / 2 - 0.02]].forEach(([hx, hz]) => {
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.12, 0.05), hazMat);
+    lamp.position.set(hx, 0.68, hz);
+    grp.add(lamp);
+    if (isPlayer) {
+      G.lights.hazard.mats.push(hazMat);
+      const halo = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.65, 0.65),
+        new THREE.MeshBasicMaterial({ color: 0xff6a10, transparent: true, opacity: 0.3, depthWrite: false, fog: false })
+      );
+      halo.position.set(hx, 0.68, hz + (hz > 0 ? 0.04 : -0.04));
+      if (hz < 0) halo.rotation.y = Math.PI;
+      grp.add(halo);
+      G.lights.hazard.halos.push(halo);
+    }
+  });
+
+  // Colisor e AO
+  addAoBlob(w + 0.9, len + 1.0, x, z, ry, 0.78);
+  const hx = Math.abs(Math.cos(ry)) * (w / 2) + Math.abs(Math.sin(ry)) * (len / 2);
+  const hz = Math.abs(Math.sin(ry)) * (w / 2) + Math.abs(Math.cos(ry)) * (len / 2);
+  G.colliders.push({ minX: x - hx, maxX: x + hx, minZ: z - hz, maxZ: z + hz });
+
+  return grp;
+};
+
+// Carros estacionados (incluindo o carro do jogador na Vaga B3)
+buildCar('sedan', -8.2, 2.3, Math.PI / 2, 0x3b4852, 'FGH2A19');
+buildCar('suv', -8.2, -11.0, Math.PI / 2, 0x26292b, 'BRA9E44');
+buildCar('sedan', 8.6, 2.3, -Math.PI / 2, 0x5c2420, 'GTR4C81');
+G.props.playerCar = buildCar('sedan', 8.6, -11.0, -Math.PI / 2, 0x2a3b47, 'SUB3G03', true);
+
+// Crachá caído ao lado do carro do jogador
+G.props.badgeMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(0.14, 0.015, 0.2),
+  new THREE.MeshStandardMaterial({ color: 0xe2e8e4, emissive: 0x33443c, emissiveIntensity: 0.4, roughness: 0.4 })
+);
+G.props.badgeMesh.position.set(7.9, 0.02, -9.55);
+G.props.badgeMesh.rotation.y = 0.4;
+G.props.badgeMesh.userData.dyn = true;
+S.add(G.props.badgeMesh);
+
+// Waypoints para patrulha da entidade
+G.waypoints = [
+  { x: 0.2, z: -8.8 },
+  { x: 0.2, z: -1.5 },
+  { x: 0.2, z: 6.2 },
+  { x: -4.2, z: -1.0 },
+  { x: 4.6, z: -4.0 },
+  { x: 10.5, z: -4.0 }
+];
+
