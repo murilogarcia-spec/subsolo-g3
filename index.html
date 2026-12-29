@@ -91,13 +91,18 @@
     <button id="btnPlayAgain" class="btn">Jogar novamente</button>
   </div>
 
-  <script>
-    window.addEventListener('error', (e) => {
-      const el = document.getElementById('err');
-      el.style.display = 'block';
-      el.textContent = 'Erro: ' + (e.message || e.filename || 'falha ao carregar módulo');
-    }, true);
+  <script type="module">
+    const errEl = document.getElementById('err');
+    const show = (msg) => {
+      errEl.style.display = 'block';
+      errEl.textContent = msg;
+    };
+    window.addEventListener('unhandledrejection', (e) => {
+      show('Erro (Promise): ' + (e.reason?.message || e.reason || 'desconhecido'));
+    });
+    import('./js/main.js?v=' + Date.now()).catch((e) => {
+      show('Falha ao carregar main.js: ' + (e?.message || e));
+    });
   </script>
-  <script type="module" src="./js/main.js"></script>
 </body>
 </html>
