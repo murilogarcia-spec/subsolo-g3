@@ -358,4 +358,36 @@ export const makeSign = (txt, sub, bg, fg, w = 256, h = 128) => makeTex(w, h, (c
   c.fillStyle = bg; c.fillRect(0, 0, w, h);
   c.strokeStyle = 'rgba(0,0,0,.38)'; c.lineWidth = 6; c.strokeRect(5, 5, w - 10, h - 10);
   c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.f
+    c.font = sub ? `700 ${Math.round(h * 0.24)}px ui-sans-serif,sans-serif` : `800 ${Math.round(h * 0.42)}px ui-sans-serif,sans-serif`;
+  c.fillText(txt, w / 2, sub ? h * 0.38 : h * 0.52);
+  if (sub) {
+    c.font = `600 ${Math.round(h * 0.13)}px ui-monospace,monospace`;
+    c.fillText(sub, w / 2, h * 0.72);
+  }
+}, 1, 1, true);
+
+export const makePlateTex = (code = 'ABC1D23') => makeTex(256, 84, (c) => {
+  c.fillStyle = '#e8ecea'; c.fillRect(0, 0, 256, 84);
+  c.fillStyle = '#18469c'; c.fillRect(0, 0, 256, 22);
+  c.fillStyle = '#ffffff'; c.font = '700 12px ui-sans-serif,sans-serif'; c.textAlign = 'center';
+  c.fillText('BRASIL', 128, 15);
+  c.fillStyle = '#111414'; c.font = '800 38px ui-monospace,monospace'; c.textBaseline = 'middle';
+  c.fillText(code, 128, 55);
+  c.strokeStyle = '#1a1e1e'; c.lineWidth = 4; c.strokeRect(2, 2, 252, 80);
+}, 1, 1, true);
+
+export const makeGaugeTex = () => makeTex(128, 128, (c) => {
+  c.fillStyle = '#d4d8d0'; c.fillRect(0, 0, 128, 128);
+  c.beginPath(); c.arc(64, 64, 56, 0, Math.PI * 2); c.strokeStyle = '#222'; c.lineWidth = 6; c.stroke();
+  for (let i = 0; i <= 10; i++) {
+    const a = Math.PI * 0.75 + (i / 10) * Math.PI * 1.5;
+    c.beginPath();
+    c.moveTo(64 + Math.cos(a) * 40, 64 + Math.sin(a) * 40);
+    c.lineTo(64 + Math.cos(a) * 50, 64 + Math.sin(a) * 50);
+    c.strokeStyle = i >= 8 ? '#c21818' : '#111';
+    c.lineWidth = 3; c.stroke();
+  }
+  c.beginPath(); c.moveTo(64, 64); c.lineTo(96, 40); c.strokeStyle = '#c21818'; c.lineWidth = 4; c.stroke();
+  c.beginPath(); c.arc(64, 64, 7, 0, Math.PI * 2); c.fillStyle = '#111'; c.fill();
+}, 1, 1, true);
+
