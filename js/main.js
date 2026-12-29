@@ -512,4 +512,11 @@ const animate = (t) => {
   // Sombras sob demanda
   if (shadowState.dirtyFrames > 0 || st.flashOn || entGrp.visible) {
     R.shadowMap.needsUpdate = true;
-    if (sha
+    if (shadowState.dirtyFrames > 0) shadowState.dirtyFrames--;
+  }
+
+  composer.render();
+};
+
+animate(performance.now());
+
